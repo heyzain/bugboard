@@ -21,6 +21,7 @@ export function SignUpForm({
   className,
   ...props
 }: React.ComponentPropsWithoutRef<"div">) {
+  const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [repeatPassword, setRepeatPassword] = useState("");
@@ -41,15 +42,18 @@ export function SignUpForm({
     }
 
     try {
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
           emailRedirectTo: `${window.location.origin}/protected`,
+          // The database trigger copies display_name into the new profile row.
+          data: { display_name: displayName.trim() },
         },
       });
       if (error) throw error;
-      router.push("/auth/sign-up-success");
+      // No session means the project asks the user to confirm the email first.
+      router.push(data.session ? "/protected" : "/auth/sign-up-success");
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : "An error occurred");
     } finally {
@@ -69,6 +73,19 @@ export function SignUpForm({
         <CardContent>
           <form onSubmit={handleSignUp} noValidate>
             <div className="grid gap-4">
+              <div className="grid gap-2">
+                <Label htmlFor="display-name">Your name</Label>
+                <Input
+                  id="display-name"
+                  type="text"
+                  autoComplete="name"
+                  placeholder="Maya"
+                  maxLength={80}
+                  required
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                />
+              </div>
               <div className="grid gap-2">
                 <Label htmlFor="email">Email</Label>
                 <Input

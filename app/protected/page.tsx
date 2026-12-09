@@ -1,38 +1,67 @@
 import { redirect } from "next/navigation";
-
-import { createClient } from "@/lib/supabase/server";
-import { InfoIcon } from "lucide-react";
 import { Suspense } from "react";
+import { createClient } from "@/lib/supabase/server";
 
-async function UserDetails() {
+async function ProfileSummary() {
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.getClaims();
 
-  if (error || !data?.claims) {
+  const { data: claimsData, error: claimsError } =
+    await supabase.auth.getClaims();
+
+  if (claimsError || !claimsData?.claims) {
     redirect("/auth/login");
   }
 
-  return JSON.stringify(data.claims, null, 2);
+  const userId = claimsData.claims.sub;
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("display_name, created_at")
+    .eq("id", userId)
+    .maybeSingle();
+
+  return (
+    <>
+      <div className="flex flex-col gap-1">
+        <h1 className="text-2xl font-bold">
+          {profile?.display_name ?? "Your account"}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {claimsData.claims.email}
+        </p>
+      </div>
+
+      <div className="rounded-md border p-4 text-sm">
+        {profile ? (
+          <p>
+            Your profile row is saved in the database. You joined on{" "}
+            {new Date(profile.created_at).toLocaleDateString()}.
+          </p>
+        ) : (
+          <p>
+            No profile row was found for this account. Ask an admin to check the
+            profiles migration.
+          </p>
+        )}
+      </div>
+
+      <p className="text-sm text-muted-foreground">
+        Next step: create a workspace or join one with an invitation.
+      </p>
+    </>
+  );
 }
 
 export default function ProtectedPage() {
   return (
-    <div className="flex-1 w-full flex flex-col gap-12">
-      <div className="w-full">
-        <div className="bg-accent text-sm p-3 px-5 rounded-md text-foreground flex gap-3 items-center">
-          <InfoIcon size="16" strokeWidth={2} />
-          This is a protected page that you can only see as an authenticated
-          user
-        </div>
-      </div>
-      <div className="flex flex-col gap-2 items-start">
-        <h2 className="font-bold text-2xl mb-4">Your user details</h2>
-        <pre className="text-xs font-mono p-3 rounded border max-h-32 overflow-auto">
-          <Suspense>
-            <UserDetails />
-          </Suspense>
-        </pre>
-      </div>
+    <div className="flex-1 w-full flex flex-col gap-6">
+      <Suspense
+        fallback={
+          <p className="text-sm text-muted-foreground">Loading your profile…</p>
+        }
+      >
+        <ProfileSummary />
+      </Suspense>
     </div>
   );
 }
