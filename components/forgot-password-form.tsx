@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ArrowLeft, Loader2, MailCheck } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -51,53 +52,69 @@ export function ForgotPasswordForm({
       {success ? (
         <Card>
           <CardHeader>
-            <CardTitle className="text-2xl">Check Your Email</CardTitle>
-            <CardDescription>Password reset instructions sent</CardDescription>
+            <div className="mb-2 grid size-10 place-items-center rounded-xl bg-accent text-accent-foreground">
+              <MailCheck className="size-5" />
+            </div>
+            <CardTitle className="text-2xl">Check your email</CardTitle>
+            <CardDescription>
+              We sent a reset link to {email || "your inbox"}.
+            </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex flex-col gap-6">
             <p className="text-sm text-muted-foreground">
-              If you registered using your email and password, you will receive
-              a password reset email.
+              Open the link in the email to choose a new password. The link
+              expires after a short time.
             </p>
+            <Button asChild variant="outline" className="w-full">
+              <Link href="/auth/login">
+                <ArrowLeft className="size-4" />
+                Back to sign in
+              </Link>
+            </Button>
           </CardContent>
         </Card>
       ) : (
         <Card>
           <CardHeader>
-            <CardTitle className="text-2xl">Reset Your Password</CardTitle>
+            <CardTitle className="text-2xl">Reset your password</CardTitle>
             <CardDescription>
-              Type in your email and we&apos;ll send you a link to reset your
-              password
+              Type your email and we&apos;ll send you a reset link.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleForgotPassword}>
-              <div className="flex flex-col gap-6">
+            <form onSubmit={handleForgotPassword} noValidate>
+              <div className="grid gap-4">
                 <div className="grid gap-2">
                   <Label htmlFor="email">Email</Label>
                   <Input
                     id="email"
                     type="email"
-                    placeholder="m@example.com"
+                    autoComplete="email"
+                    placeholder="you@team.com"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                   />
                 </div>
-                {error && <p className="text-sm text-red-500">{error}</p>}
+                {error && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {error}
+                  </p>
+                )}
                 <Button type="submit" className="w-full" disabled={isLoading}>
-                  {isLoading ? "Sending..." : "Send reset email"}
+                  {isLoading && <Loader2 className="size-4 animate-spin" />}
+                  {isLoading ? "Sending..." : "Send reset link"}
                 </Button>
               </div>
-              <div className="mt-4 text-center text-sm">
-                Already have an account?{" "}
+              <p className="mt-6 text-center text-sm text-muted-foreground">
+                Remembered it?{" "}
                 <Link
                   href="/auth/login"
-                  className="underline underline-offset-4"
+                  className="font-semibold text-primary hover:underline"
                 >
-                  Login
+                  Sign in
                 </Link>
-              </div>
+              </p>
             </form>
           </CardContent>
         </Card>
