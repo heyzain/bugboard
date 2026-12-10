@@ -3,6 +3,7 @@ import { CommentItem } from "@/components/comment-item";
 import { IssuePriorityBadge, IssueStatusBadge } from "@/components/issue-badges";
 import { IssueForm } from "@/components/issue-form";
 import { IssueLive } from "@/components/issue-live";
+import { IssuePresence } from "@/components/issue-presence";
 import { IssueStatusForm } from "@/components/issue-status-form";
 import { getIssueComments } from "@/lib/comments/data";
 import { Button } from "@/components/ui/button";
@@ -53,7 +54,7 @@ function eventText(event: IssueEvent, names: Map<string, string>) {
 async function IssueDetail({ params, searchParams }: IssuePageProps) {
   const { id } = await params;
   const { error } = await searchParams;
-  const { supabase, userId, membership } = await getWorkspaceContext();
+  const { supabase, userId, displayName, membership } = await getWorkspaceContext();
 
   if (!userId) {
     redirect("/auth/login");
@@ -127,6 +128,11 @@ async function IssueDetail({ params, searchParams }: IssuePageProps) {
             : "nobody yet"}
           .
         </p>
+        <IssuePresence
+          issueId={issue.id}
+          userId={userId}
+          displayName={displayName ?? names.get(userId) ?? "A member"}
+        />
       </div>
 
       {error && (
