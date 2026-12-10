@@ -5,6 +5,7 @@ import { IssueForm } from "@/components/issue-form";
 import { IssueLive } from "@/components/issue-live";
 import { IssuePresence } from "@/components/issue-presence";
 import { IssueStatusForm } from "@/components/issue-status-form";
+import { MemberAvatar } from "@/components/member-avatar";
 import { getIssueComments } from "@/lib/comments/data";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -51,6 +52,8 @@ function eventText(event: IssueEvent, names: Map<string, string>) {
   }
 }
 
+// The bug page keeps the discussion in the main column and the properties in a
+// side column, so the text and the talk stay easy to read.
 async function IssueDetail({ params, searchParams }: IssuePageProps) {
   const { id } = await params;
   const { error } = await searchParams;
@@ -103,10 +106,13 @@ async function IssueDetail({ params, searchParams }: IssuePageProps) {
   ]);
 
   const names = new Map(members.map((member) => [member.userId, member.displayName]));
+  const assigneeName = issue.assigneeId
+    ? (names.get(issue.assigneeId) ?? null)
+    : null;
 
   return (
     <div className="flex w-full flex-col gap-6">
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-3">
         <Link
           href="/protected/workspace"
           className="flex w-fit items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
@@ -114,25 +120,32 @@ async function IssueDetail({ params, searchParams }: IssuePageProps) {
           <ArrowLeft className="size-3.5" />
           Back to the board
         </Link>
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-bold">{issue.title}</h1>
-          <IssueStatusBadge status={issue.status} />
-          <IssuePriorityBadge priority={issue.priority} />
-          <IssueLive issueId={issue.id} />
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-semibold tracking-tight">
+              {issue.title}
+            </h1>
+            <IssueStatusBadge status={issue.status} />
+            <IssuePriorityBadge priority={issue.priority} />
+            <IssueLive issueId={issue.id} />
+          </div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+            <span className="flex items-center gap-2">
+              <MemberAvatar name={assigneeName} />
+              {assigneeName ? `Assigned to ${assigneeName}` : "Unassigned"}
+            </span>
+            <span aria-hidden>·</span>
+            <span>
+              Reported by {names.get(issue.reporterId) ?? "a member"} on{" "}
+              {formatDate(issue.createdAt)}
+            </span>
+          </div>
+          <IssuePresence
+            issueId={issue.id}
+            userId={userId}
+            displayName={displayName ?? names.get(userId) ?? "A member"}
+          />
         </div>
-        <p className="text-sm text-muted-foreground">
-          Reported by {names.get(issue.reporterId) ?? "a member"} on{" "}
-          {formatDate(issue.createdAt)}. Assigned to{" "}
-          {issue.assigneeId
-            ? (names.get(issue.assigneeId) ?? "a member")
-            : "nobody yet"}
-          .
-        </p>
-        <IssuePresence
-          issueId={issue.id}
-          userId={userId}
-          displayName={displayName ?? names.get(userId) ?? "A member"}
-        />
       </div>
 
       {error && (
@@ -141,148 +154,155 @@ async function IssueDetail({ params, searchParams }: IssuePageProps) {
         </p>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Status</CardTitle>
-          <CardDescription>
-            A change saves at once and appears in the activity list below.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <IssueStatusForm issueId={issue.id} status={issue.status} />
-        </CardContent>
-      </Card>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="flex min-w-0 flex-col gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Details</CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm whitespace-pre-wrap text-muted-foreground">
+              {issue.description.length > 0
+                ? issue.description
+                : "No description yet. Add one below."}
+            </CardContent>
+          </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Details</CardTitle>
-        </CardHeader>
-        <CardContent className="text-sm whitespace-pre-wrap text-muted-foreground">
-          {issue.description.length > 0
-            ? issue.description
-            : "No description yet. Add one below."}
-        </CardContent>
-      </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Comments</CardTitle>
+              <CardDescription>
+                A new comment shows up here for every member who has this bug
+                open.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              {comments.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No comments yet. Start the discussion below.
+                </p>
+              ) : (
+                <ul className="flex flex-col gap-3">
+                  {comments.map((comment) => (
+                    <CommentItem
+                      key={comment.id}
+                      id={comment.id}
+                      issueId={issue.id}
+                      authorName={names.get(comment.authorId) ?? "A member"}
+                      body={comment.body}
+                      createdAt={comment.createdAt}
+                      edited={comment.edited}
+                      canEdit={comment.authorId === userId}
+                    />
+                  ))}
+                </ul>
+              )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Comments</CardTitle>
-          <CardDescription>
-            A new comment shows up here for every member who has this bug open.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {comments.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No comments yet. Start the discussion below.
-            </p>
-          ) : (
-            <ul className="flex flex-col gap-3">
-              {comments.map((comment) => (
-                <CommentItem
-                  key={comment.id}
-                  id={comment.id}
-                  issueId={issue.id}
-                  authorName={names.get(comment.authorId) ?? "A member"}
-                  body={comment.body}
-                  createdAt={comment.createdAt}
-                  edited={comment.edited}
-                  canEdit={comment.authorId === userId}
-                />
-              ))}
-            </ul>
-          )}
+              <CommentForm issueId={issue.id} />
+            </CardContent>
+          </Card>
 
-          <CommentForm issueId={issue.id} />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Screenshot</CardTitle>
-          <CardDescription>
-            The file stays private. Only members of this workspace can open it.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {screenshotUrl ? (
-            <a
-              href={screenshotUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="block w-fit overflow-hidden rounded-md border"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={screenshotUrl}
-                alt={`Screenshot for ${issue.title}`}
-                className="max-h-80 w-auto"
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Edit the bug</CardTitle>
+              <CardDescription>
+                Change the text, the screenshot, the priority, or the member who
+                owns this bug.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <IssueForm
+                action={updateIssue}
+                members={members}
+                issue={{
+                  id: issue.id,
+                  title: issue.title,
+                  description: issue.description,
+                  priority: issue.priority,
+                  assigneeId: issue.assigneeId,
+                  screenshotPath: issue.screenshotPath,
+                }}
+                submitLabel="Save changes"
               />
-            </a>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              {issue.screenshotPath
-                ? "The screenshot is not available right now. Reload the page."
-                : "No screenshot attached. Add one below."}
-            </p>
-          )}
-        </CardContent>
-      </Card>
+            </CardContent>
+          </Card>
+        </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Edit the bug</CardTitle>
-          <CardDescription>
-            Change the text, the screenshot, the priority, or the member who owns
-            this bug.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <IssueForm
-            action={updateIssue}
-            members={members}
-            issue={{
-              id: issue.id,
-              title: issue.title,
-              description: issue.description,
-              priority: issue.priority,
-              assigneeId: issue.assigneeId,
-              screenshotPath: issue.screenshotPath,
-            }}
-            submitLabel="Save changes"
-          />
-        </CardContent>
-      </Card>
+        <aside className="flex flex-col gap-6 lg:sticky lg:top-20">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Status</CardTitle>
+              <CardDescription>
+                A change saves at once and appears in the activity below.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <IssueStatusForm issueId={issue.id} status={issue.status} />
+            </CardContent>
+          </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Activity</CardTitle>
-          <CardDescription>
-            Status, priority and owner changes land here.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {events.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No activity yet.</p>
-          ) : (
-            <ul className="flex flex-col gap-3 text-sm">
-              {events.map((event) => (
-                <li key={event.id} className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="font-medium">
-                    {event.actorId ? (names.get(event.actorId) ?? "A member") : "A member"}
-                  </span>
-                  <span className="text-muted-foreground">
-                    {eventText(event, names)}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    {formatDate(event.createdAt)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Screenshot</CardTitle>
+              <CardDescription>
+                The file stays private. Only members of this workspace can open
+                it.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {screenshotUrl ? (
+                <a
+                  href={screenshotUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="block w-fit overflow-hidden rounded-md border"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={screenshotUrl}
+                    alt={`Screenshot for ${issue.title}`}
+                    className="max-h-56 w-auto"
+                  />
+                </a>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  {issue.screenshotPath
+                    ? "The screenshot is not available right now. Reload the page."
+                    : "No screenshot attached. Add one below."}
+                </p>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Activity</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {events.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No activity yet.</p>
+              ) : (
+                <ul className="flex flex-col gap-3 text-sm">
+                  {events.map((event) => (
+                    <li key={event.id} className="flex flex-wrap items-baseline gap-x-2">
+                      <span className="font-medium">
+                        {event.actorId
+                          ? (names.get(event.actorId) ?? "A member")
+                          : "A member"}
+                      </span>
+                      <span className="text-muted-foreground">
+                        {eventText(event, names)}
+                      </span>
+                      <span className="w-full text-xs text-muted-foreground">
+                        {formatDate(event.createdAt)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </aside>
+      </div>
     </div>
   );
 }

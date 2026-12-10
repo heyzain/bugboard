@@ -29,9 +29,9 @@ Report bugs, track issues and close them together. Built with Next.js, Supabase 
 
 ## Bug board
 
-- `/protected/workspace` lists the bugs of the workspace, with a filter for each status.
+- `/protected/workspace` is a three-column board, one column per status. Each card shows the priority, the number of comments, a screenshot mark and the assignee.
 - **New bug** asks for a title, a description, a priority, an optional screenshot and an optional assignee. A new bug starts as **Open**.
-- The bug page shows the details and lets any member change the status, the priority, the text, the screenshot or the assignee.
+- The bug page keeps the details, the comments and the edit form in the main column, and the status, the screenshot and the activity in a side column. Any member can change the status, the priority, the text, the screenshot or the assignee.
 - Every change writes a row to `issue_events`, so the page shows the activity history.
 - A screenshot goes to the private `issue-screenshots` bucket at `<workspace_id>/<issue_id>/<file>`. The browser converts it to WebP and shrinks it first, and the page shows it through a signed URL. A replaced or removed screenshot is deleted from the bucket.
 - The bug page has a comments section. Any member can write a comment. Only the author can edit or delete their own comment; an edited comment shows an "edited" tag.

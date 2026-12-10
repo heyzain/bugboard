@@ -1,24 +1,15 @@
 import { BoardLive } from "@/components/board-live";
-import { IssuePriorityBadge, IssueStatusBadge } from "@/components/issue-badges";
+import { IssueCard } from "@/components/issue-card";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { getIssues, issueStatuses } from "@/lib/issues/data";
-import { formatDate } from "@/lib/utils";
 import { getWorkspaceContext, getWorkspaceMembers } from "@/lib/workspace/data";
-import { Plus, Settings } from "lucide-react";
+import { Inbox, Plus, Settings } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-type BoardSearchParams = {
-  status?: string;
-};
-
-async function IssueBoard({
-  searchParams,
-}: {
-  searchParams: Promise<BoardSearchParams>;
-}) {
-  const { status } = await searchParams;
+// The board is three columns, one per status. Each column is a compact list of
+// cards, so the team can see the whole flow at a glance.
+async function IssueBoard() {
   const { supabase, userId, membership } = await getWorkspaceContext();
 
   if (!userId) {
@@ -40,32 +31,20 @@ async function IssueBoard({
   ]);
 
   const names = new Map(members.map((member) => [member.userId, member.displayName]));
-  const active = issueStatuses.find((item) => item.value === status)?.value;
-  const visible = active
-    ? issues.filter((issue) => issue.status === active)
-    : issues;
-
-  const filters = [
-    { value: undefined, label: "All", count: issues.length },
-    ...issueStatuses.map((item) => ({
-      value: item.value as string | undefined,
-      label: item.label,
-      count: issues.filter((issue) => issue.status === item.value).length,
-    })),
-  ];
+  const openCount = issues.filter((issue) => issue.status !== "closed").length;
+  const name = workspace?.name ?? "this workspace";
 
   return (
     <div className="flex w-full flex-col gap-6">
       <BoardLive workspaceId={membership.workspace_id} />
-      <div className="flex flex-wrap items-start justify-between gap-4">
+
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-bold">
-            {workspace?.name ?? "Workspace"} bugs
-          </h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Bug board</h1>
           <p className="text-sm text-muted-foreground">
             {issues.length === 0
-              ? "No bugs yet. Report the first one."
-              : `${issues.length} ${issues.length === 1 ? "bug" : "bugs"} reported by ${members.length} ${members.length === 1 ? "member" : "members"}.`}
+              ? `No bugs yet in ${name}.`
+              : `${openCount} open ${openCount === 1 ? "bug" : "bugs"} in ${name}.`}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -84,86 +63,73 @@ async function IssueBoard({
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {filters.map((filter) => {
-          const isActive = filter.value === active;
-
-          return (
-            <Link
-              key={filter.label}
-              href={
-                filter.value
-                  ? `/protected/workspace?status=${filter.value}`
-                  : "/protected/workspace"
-              }
-              className={
-                isActive
-                  ? "rounded-full bg-primary px-3 py-1 text-sm font-medium text-primary-foreground"
-                  : "rounded-full border px-3 py-1 text-sm text-muted-foreground hover:text-foreground"
-              }
-            >
-              {filter.label} ({filter.count})
+      {issues.length === 0 ? (
+        <div className="flex flex-col items-center rounded-2xl border border-dashed bg-card px-6 py-14 text-center">
+          <span className="mb-4 grid size-16 place-items-center rounded-2xl bg-accent text-accent-foreground">
+            <Inbox className="size-7" aria-hidden />
+          </span>
+          <h2 className="text-lg font-semibold">No bugs reported yet</h2>
+          <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+            Report the first bug to give your team something to triage, assign
+            and close.
+          </p>
+          <Button asChild className="mt-5">
+            <Link href="/protected/workspace/issues/new">
+              <Plus className="size-4" />
+              Report a bug
             </Link>
-          );
-        })}
-      </div>
-
-      {visible.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-start gap-3 py-10 text-sm text-muted-foreground">
-            <p>
-              {issues.length === 0
-                ? "This board is empty. When a member reports a bug, it shows up here."
-                : "No bugs with this status right now."}
-            </p>
-            {issues.length === 0 && (
-              <Button asChild size="sm">
-                <Link href="/protected/workspace/issues/new">New bug</Link>
-              </Button>
-            )}
-          </CardContent>
-        </Card>
+          </Button>
+        </div>
       ) : (
-        <ul className="flex flex-col divide-y rounded-xl border">
-          {visible.map((issue) => (
-            <li key={issue.id}>
-              <Link
-                href={`/protected/workspace/issues/${issue.id}`}
-                className="flex flex-col gap-2 p-4 hover:bg-muted/40"
+        <div className="grid items-start gap-4 md:grid-cols-3">
+          {issueStatuses.map((column) => {
+            const columnIssues = issues.filter(
+              (issue) => issue.status === column.value,
+            );
+
+            return (
+              <section
+                key={column.value}
+                aria-label={column.label}
+                className="flex flex-col gap-3 rounded-xl bg-muted/60 p-3"
               >
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{issue.title}</span>
-                  <IssueStatusBadge status={issue.status} />
-                  <IssuePriorityBadge priority={issue.priority} />
-                </div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                  <span>
-                    {issue.assigneeId
-                      ? `Assigned to ${names.get(issue.assigneeId) ?? "a member"}`
-                      : "Unassigned"}
+                <div className="flex items-center gap-2 px-1 pt-1">
+                  <h2 className="text-sm font-semibold">{column.label}</h2>
+                  <span className="rounded-full bg-card px-2 text-xs font-semibold text-muted-foreground">
+                    {columnIssues.length}
                   </span>
-                  <span>
-                    Reported by {names.get(issue.reporterId) ?? "a member"}
-                  </span>
-                  <span>{formatDate(issue.createdAt)}</span>
                 </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
+
+                {columnIssues.length === 0 ? (
+                  <p className="rounded-lg px-1 py-4 text-center text-xs text-muted-foreground">
+                    Nothing here yet
+                  </p>
+                ) : (
+                  columnIssues.map((issue) => (
+                    <IssueCard
+                      key={issue.id}
+                      issue={issue}
+                      assigneeName={
+                        issue.assigneeId
+                          ? (names.get(issue.assigneeId) ?? null)
+                          : null
+                      }
+                    />
+                  ))
+                )}
+              </section>
+            );
+          })}
+        </div>
       )}
     </div>
   );
 }
 
-export default function WorkspacePage({
-  searchParams,
-}: {
-  searchParams: Promise<BoardSearchParams>;
-}) {
+export default function WorkspacePage() {
   return (
     <div className="flex w-full flex-1 flex-col gap-6">
-      <IssueBoard searchParams={searchParams} />
+      <IssueBoard />
     </div>
   );
 }

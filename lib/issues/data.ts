@@ -24,6 +24,7 @@ export type Issue = {
   reporterId: string;
   assigneeId: string | null;
   screenshotPath: string | null;
+  commentCount: number;
   createdAt: string;
   updatedAt: string;
 };
@@ -49,8 +50,10 @@ export function isIssueStatus(value: string | undefined): value is IssueStatus {
   return issueStatuses.some((status) => status.value === value);
 }
 
+// comments(count) returns the number of rows the user may read. RLS runs on the
+// join too, so the count never includes another workspace.
 const issueColumns =
-  "id, title, description, status, priority, reporter_id, assignee_id, screenshot_path, created_at, updated_at";
+  "id, title, description, status, priority, reporter_id, assignee_id, screenshot_path, created_at, updated_at, comments(count)";
 
 function toIssue(row: {
   id: string;
@@ -63,6 +66,7 @@ function toIssue(row: {
   screenshot_path: string | null;
   created_at: string;
   updated_at: string;
+  comments: { count: number }[] | null;
 }): Issue {
   return {
     id: row.id,
@@ -73,6 +77,7 @@ function toIssue(row: {
     reporterId: row.reporter_id,
     assigneeId: row.assignee_id,
     screenshotPath: row.screenshot_path,
+    commentCount: row.comments?.[0]?.count ?? 0,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

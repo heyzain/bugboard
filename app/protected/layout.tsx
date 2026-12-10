@@ -1,38 +1,45 @@
 import { EnvVarWarning } from "@/components/env-var-warning";
 import { AuthButton } from "@/components/auth-button";
+import { Brand } from "@/components/brand";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { hasEnvVars } from "@/lib/utils";
 import Link from "next/link";
 
+// One shell for every signed-in page: a slim sticky header, a centred column
+// and nothing else, so the content gets the room.
 export default function ProtectedLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <main className="min-h-screen flex flex-col items-center">
-      <div className="flex-1 w-full flex flex-col gap-20 items-center">
-        <nav className="w-full flex justify-center border-b border-b-foreground/10 h-16">
-          <div className="w-full max-w-5xl flex justify-between items-center p-3 px-5 text-sm">
-            <Link href="/" className="font-semibold">
-              BugBoard
+    <div className="flex min-h-screen flex-col">
+      <header className="sticky top-0 z-20 border-b bg-card/85 backdrop-blur">
+        <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-4 px-4 sm:px-6">
+          <Brand href="/protected/workspace" />
+          <nav className="ml-2 hidden items-center gap-1 sm:flex" aria-label="Main">
+            <Link
+              href="/protected/workspace"
+              className="rounded-md px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+            >
+              Bug board
             </Link>
-            {!hasEnvVars ? (
-              <EnvVarWarning />
-            ) : (
-              <AuthButton />
-            )}
-          </div>
-        </nav>
-        <div className="flex-1 flex flex-col gap-20 max-w-5xl p-5">
-          {children}
-        </div>
-
-        <footer className="w-full flex items-center justify-center border-t mx-auto text-center text-xs gap-8 py-16">
-          <p>BugBoard</p>
+            <Link
+              href="/protected/workspace/settings"
+              className="rounded-md px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+            >
+              Settings
+            </Link>
+          </nav>
+          <div className="flex-1" />
           <ThemeSwitcher />
-        </footer>
-      </div>
-    </main>
+          {!hasEnvVars ? <EnvVarWarning /> : <AuthButton />}
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+        {children}
+      </main>
+    </div>
   );
 }
