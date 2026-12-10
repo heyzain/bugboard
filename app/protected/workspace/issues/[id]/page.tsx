@@ -109,6 +109,7 @@ async function IssueDetail({ params, searchParams }: IssuePageProps) {
   const assigneeName = issue.assigneeId
     ? (names.get(issue.assigneeId) ?? null)
     : null;
+  const reporterName = names.get(issue.reporterId) ?? "a member";
 
   return (
     <div className="flex w-full flex-col gap-6">
@@ -129,15 +130,14 @@ async function IssueDetail({ params, searchParams }: IssuePageProps) {
             <IssuePriorityBadge priority={issue.priority} />
             <IssueLive issueId={issue.id} />
           </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
             <span className="flex items-center gap-2">
               <MemberAvatar name={assigneeName} />
               {assigneeName ? `Assigned to ${assigneeName}` : "Unassigned"}
             </span>
-            <span aria-hidden>·</span>
-            <span>
-              Reported by {names.get(issue.reporterId) ?? "a member"} on{" "}
-              {formatDate(issue.createdAt)}
+            <span className="flex items-center gap-2">
+              <MemberAvatar name={reporterName} />
+              Reported by {reporterName} on {formatDate(issue.createdAt)}
             </span>
           </div>
           <IssuePresence

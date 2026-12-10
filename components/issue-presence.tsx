@@ -1,5 +1,6 @@
 "use client";
 
+import { MemberAvatar } from "@/components/member-avatar";
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useState } from "react";
 
@@ -52,11 +53,27 @@ export function IssuePresence({
 
   const others = viewers.filter((viewer) => viewer.userId !== userId);
 
+  if (others.length === 0) {
+    return (
+      <p className="text-xs text-muted-foreground">
+        Only you are viewing this bug right now
+      </p>
+    );
+  }
+
+  const names = others.map((viewer) => viewer.name);
+
   return (
-    <p className="text-xs text-muted-foreground">
-      {others.length > 0
-        ? `Also viewing: ${others.map((viewer) => viewer.name).join(", ")}`
-        : "Only you are viewing this bug right now"}
-    </p>
+    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+      <span className="flex -space-x-1.5">
+        {others.slice(0, 4).map((viewer) => (
+          <MemberAvatar key={viewer.userId} name={viewer.name} />
+        ))}
+      </span>
+      <span>
+        <span className="font-medium text-foreground">{names.join(", ")}</span>{" "}
+        {others.length === 1 ? "is" : "are"} viewing this bug now
+      </span>
+    </div>
   );
 }
