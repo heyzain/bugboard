@@ -3,7 +3,6 @@ import { AuthButton } from "@/components/auth-button";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { hasEnvVars } from "@/lib/utils";
 import Link from "next/link";
-import { Suspense } from "react";
 
 export default function ProtectedLayout({
   children,
@@ -21,9 +20,7 @@ export default function ProtectedLayout({
             {!hasEnvVars ? (
               <EnvVarWarning />
             ) : (
-              <Suspense>
-                <AuthButton />
-              </Suspense>
+              <AuthButton />
             )}
           </div>
         </nav>

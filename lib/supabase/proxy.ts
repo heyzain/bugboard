@@ -47,15 +47,21 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const user = data?.claims;
 
-  if (
-    request.nextUrl.pathname !== "/" &&
-    !user &&
-    !request.nextUrl.pathname.startsWith("/login") &&
-    !request.nextUrl.pathname.startsWith("/auth")
-  ) {
-    // no user, potentially respond by redirecting the user to the login page
+  const { pathname } = request.nextUrl;
+  // The invite link page is public, so a new user can see the workspace name
+  // and then sign in. Everything else needs a user.
+  const isPublicPage =
+    pathname === "/" ||
+    pathname.startsWith("/auth") ||
+    pathname.startsWith("/join");
+
+  if (!user && !isPublicPage) {
+    // Keep the page the user asked for, so sign in can return them there.
     const url = request.nextUrl.clone();
+    const next = `${pathname}${request.nextUrl.search}`;
     url.pathname = "/auth/login";
+    url.search = "";
+    url.searchParams.set("next", next);
     return NextResponse.redirect(url);
   }
 

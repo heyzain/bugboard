@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@/lib/utils";
+import { cn, safeNextPath } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import {
@@ -42,18 +42,22 @@ export function SignUpForm({
     }
 
     try {
+      const next = safeNextPath(
+        new URLSearchParams(window.location.search).get("next"),
+        "/protected",
+      );
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/protected`,
+          emailRedirectTo: `${window.location.origin}${next}`,
           // The database trigger copies display_name into the new profile row.
           data: { display_name: displayName.trim() },
         },
       });
       if (error) throw error;
       // No session means the project asks the user to confirm the email first.
-      router.push(data.session ? "/protected" : "/auth/sign-up-success");
+      router.push(data.session ? next : "/auth/sign-up-success");
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : "An error occurred");
     } finally {

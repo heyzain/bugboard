@@ -1,0 +1,4 @@
+-- This timestamp is in the remote migration history, but its SQL never ran.
+-- The app uses the single-workspace schema from
+-- 20261209103128_create_workspaces.sql. This file stays so the local and remote
+-- histories match and the next `supabase db push` does not fail.

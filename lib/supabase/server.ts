@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import type { Database } from "@/lib/database.types";
 
 /**
@@ -8,6 +9,11 @@ import type { Database } from "@/lib/database.types";
  * it.
  */
 export async function createClient() {
+  // The auth client reads the clock when it checks the session. Mark the
+  // render as request-time first, so Cache Components does not prerender this
+  // read and leave the page on its loading state.
+  await connection();
+
   const cookieStore = await cookies();
 
   return createServerClient<Database>(
