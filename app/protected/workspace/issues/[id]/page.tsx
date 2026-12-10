@@ -1,6 +1,10 @@
+import { CommentForm } from "@/components/comment-form";
 import { IssuePriorityBadge, IssueStatusBadge } from "@/components/issue-badges";
 import { IssueForm } from "@/components/issue-form";
+import { IssueLive } from "@/components/issue-live";
 import { IssueStatusForm } from "@/components/issue-status-form";
+import { deleteComment } from "@/lib/comments/actions";
+import { getIssueComments } from "@/lib/comments/data";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { updateIssue } from "@/lib/issues/actions";
@@ -88,9 +92,10 @@ async function IssueDetail({ params, searchParams }: IssuePageProps) {
     );
   }
 
-  const [members, events, screenshotUrl] = await Promise.all([
+  const [members, events, comments, screenshotUrl] = await Promise.all([
     getWorkspaceMembers(supabase, membership.workspace_id),
     getIssueEvents(supabase, issue.id),
+    getIssueComments(supabase, issue.id),
     issue.screenshotPath
       ? getIssueScreenshotUrl(supabase, issue.screenshotPath)
       : Promise.resolve(null),
@@ -112,6 +117,7 @@ async function IssueDetail({ params, searchParams }: IssuePageProps) {
           <h1 className="text-2xl font-bold">{issue.title}</h1>
           <IssueStatusBadge status={issue.status} />
           <IssuePriorityBadge priority={issue.priority} />
+          <IssueLive issueId={issue.id} />
         </div>
         <p className="text-sm text-muted-foreground">
           Reported by {names.get(issue.reporterId) ?? "a member"} on{" "}
@@ -149,6 +155,54 @@ async function IssueDetail({ params, searchParams }: IssuePageProps) {
           {issue.description.length > 0
             ? issue.description
             : "No description yet. Add one below."}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Comments</CardTitle>
+          <CardDescription>
+            A new comment shows up here for every member who has this bug open.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          {comments.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No comments yet. Start the discussion below.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {comments.map((comment) => (
+                <li key={comment.id} className="rounded-md border p-3">
+                  <div className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="text-sm font-medium">
+                      {names.get(comment.authorId) ?? "A member"}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {formatDate(comment.createdAt)}
+                    </span>
+                    {comment.authorId === userId && (
+                      <form action={deleteComment} className="ml-auto">
+                        <input type="hidden" name="id" value={comment.id} />
+                        <input type="hidden" name="issue_id" value={issue.id} />
+                        <button
+                          type="submit"
+                          className="text-xs font-medium text-muted-foreground hover:text-destructive"
+                        >
+                          Delete
+                        </button>
+                      </form>
+                    )}
+                  </div>
+                  <p className="mt-1 text-sm whitespace-pre-wrap">
+                    {comment.body}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <CommentForm issueId={issue.id} />
         </CardContent>
       </Card>
 

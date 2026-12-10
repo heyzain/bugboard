@@ -34,4 +34,5 @@ Report bugs, track issues and close them together. Built with Next.js, Supabase 
 - The bug page shows the details and lets any member change the status, the priority, the text, the screenshot or the assignee.
 - Every change writes a row to `issue_events`, so the page shows the activity history.
 - A screenshot goes to the private `issue-screenshots` bucket at `<workspace_id>/<issue_id>/<file>`. The browser converts it to WebP and shrinks it first, and the page shows it through a signed URL. A replaced or removed screenshot is deleted from the bucket.
-- Live comments come next.
+- The bug page has a comments section. Any member can write a comment, and only the author can delete it.
+- The board and the bug page update themselves. Both listen to Supabase Realtime (`issues`, `comments` and `issue_events`) and ask the server for the page again when a row changes, so the database policies still decide what each member sees. Open two browser tabs to see it. The subscription has no row filter, so a page can refresh when another bug in the same workspace changes. RLS still limits which rows reach the browser.
