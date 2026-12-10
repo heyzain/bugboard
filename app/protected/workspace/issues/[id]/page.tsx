@@ -1,0 +1,213 @@
+import { IssuePriorityBadge, IssueStatusBadge } from "@/components/issue-badges";
+import { IssueForm } from "@/components/issue-form";
+import { IssueStatusForm } from "@/components/issue-status-form";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { updateIssue } from "@/lib/issues/actions";
+import {
+  getIssue,
+  getIssueEvents,
+  issuePriorityLabel,
+  issueStatusLabel,
+  type IssueEvent,
+} from "@/lib/issues/data";
+import { formatDate } from "@/lib/utils";
+import { getWorkspaceContext, getWorkspaceMembers } from "@/lib/workspace/data";
+import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+
+type IssuePageProps = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ error?: string }>;
+};
+
+function eventText(event: IssueEvent, names: Map<string, string>) {
+  const person = (id: string | null) =>
+    (id && names.get(id)) || "A member";
+
+  switch (event.eventType) {
+    case "created":
+      return "reported this bug";
+    case "status_changed":
+      return `changed the status from ${issueStatusLabel(event.oldValue)} to ${issueStatusLabel(event.newValue)}`;
+    case "priority_changed":
+      return `changed the priority from ${issuePriorityLabel(event.oldValue ?? "")} to ${issuePriorityLabel(event.newValue ?? "")}`;
+    case "assignee_changed":
+      if (!event.newValue) {
+        return `unassigned ${person(event.oldValue)}`;
+      }
+      return `assigned this bug to ${person(event.newValue)}`;
+    case "edited":
+      return "edited the title or the description";
+    default:
+      return "updated this bug";
+  }
+}
+
+async function IssueDetail({ params, searchParams }: IssuePageProps) {
+  const { id } = await params;
+  const { error } = await searchParams;
+  const { supabase, userId, membership } = await getWorkspaceContext();
+
+  if (!userId) {
+    redirect("/auth/login");
+  }
+
+  if (!membership) {
+    redirect("/protected");
+  }
+
+  const issue = await getIssue(supabase, membership.workspace_id, id);
+
+  if (!issue) {
+    return (
+      <div className="flex w-full flex-col gap-4">
+        <Link
+          href="/protected/workspace"
+          className="flex w-fit items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="size-3.5" />
+          Back to the board
+        </Link>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Not found or no access</CardTitle>
+            <CardDescription>
+              This bug does not exist, or it belongs to another workspace.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/protected/workspace">Back to the board</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  const [members, events] = await Promise.all([
+    getWorkspaceMembers(supabase, membership.workspace_id),
+    getIssueEvents(supabase, issue.id),
+  ]);
+
+  const names = new Map(members.map((member) => [member.userId, member.displayName]));
+
+  return (
+    <div className="flex w-full flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <Link
+          href="/protected/workspace"
+          className="flex w-fit items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="size-3.5" />
+          Back to the board
+        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-2xl font-bold">{issue.title}</h1>
+          <IssueStatusBadge status={issue.status} />
+          <IssuePriorityBadge priority={issue.priority} />
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Reported by {names.get(issue.reporterId) ?? "a member"} on{" "}
+          {formatDate(issue.createdAt)}. Assigned to{" "}
+          {issue.assigneeId
+            ? (names.get(issue.assigneeId) ?? "a member")
+            : "nobody yet"}
+          .
+        </p>
+      </div>
+
+      {error && (
+        <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+          {error}
+        </p>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Status</CardTitle>
+          <CardDescription>
+            A change saves at once and appears in the activity list below.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <IssueStatusForm issueId={issue.id} status={issue.status} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Details</CardTitle>
+        </CardHeader>
+        <CardContent className="text-sm whitespace-pre-wrap text-muted-foreground">
+          {issue.description.length > 0
+            ? issue.description
+            : "No description yet. Add one below."}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Edit the bug</CardTitle>
+          <CardDescription>
+            Change the text, the priority, or the member who owns this bug.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <IssueForm
+            action={updateIssue}
+            members={members}
+            issue={{
+              id: issue.id,
+              title: issue.title,
+              description: issue.description,
+              priority: issue.priority,
+              assigneeId: issue.assigneeId,
+            }}
+            submitLabel="Save changes"
+          />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Activity</CardTitle>
+          <CardDescription>
+            Status, priority and owner changes land here.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {events.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No activity yet.</p>
+          ) : (
+            <ul className="flex flex-col gap-3 text-sm">
+              {events.map((event) => (
+                <li key={event.id} className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="font-medium">
+                    {event.actorId ? (names.get(event.actorId) ?? "A member") : "A member"}
+                  </span>
+                  <span className="text-muted-foreground">
+                    {eventText(event, names)}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {formatDate(event.createdAt)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+export default function IssuePage(props: IssuePageProps) {
+  return (
+    <div className="flex w-full flex-1 flex-col gap-6">
+      <IssueDetail {...props} />
+    </div>
+  );
+}

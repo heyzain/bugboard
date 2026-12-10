@@ -26,3 +26,11 @@ Report bugs, track issues and close them together. Built with Next.js, Supabase 
 - The invited person opens the link, signs in or signs up with that email, and accepts.
 - The admin can revoke an invitation or remove a member. A removed member loses access at once.
 - One user belongs to one workspace in this first version.
+
+## Bug board
+
+- `/protected/workspace` lists the bugs of the workspace, with a filter for each status.
+- **New bug** asks for a title, a description, a priority and an optional assignee. A new bug starts as **Open**.
+- The bug page shows the details and lets any member change the status, the priority, the text or the assignee.
+- Every change writes a row to `issue_events`, so the page shows the activity history.
+- Screenshots and live comments come next.
