@@ -72,6 +72,48 @@ export async function addComment(
   return { ok: true, message: "Comment added." };
 }
 
+// Only the author can edit a comment. The policy and the guard trigger reject
+// anything else.
+export async function updateComment(
+  _previousState: CommentActionState,
+  formData: FormData,
+): Promise<CommentActionState> {
+  const id = formValue(formData, "id");
+  const issueId = formValue(formData, "issue_id");
+  const body = formValue(formData, "body");
+
+  if (!id || !issueId) {
+    return { ok: false, message: "This comment is not valid." };
+  }
+
+  if (body.length === 0) {
+    return { ok: false, message: "Write a comment first." };
+  }
+
+  if (body.length > 2000) {
+    return { ok: false, message: "Use 2000 characters or fewer." };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("comments")
+    .update({ body })
+    .eq("id", id)
+    .select("id")
+    .maybeSingle();
+
+  if (error || !data) {
+    return {
+      ok: false,
+      message: "Could not save the comment. You can edit only your own comments.",
+    };
+  }
+
+  revalidatePath(`/protected/workspace/issues/${issueId}`);
+
+  return { ok: true, message: "Comment saved." };
+}
+
 // A member can delete only their own comment. The policy rejects anything else.
 export async function deleteComment(formData: FormData) {
   const id = formValue(formData, "id");

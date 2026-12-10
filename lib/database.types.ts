@@ -19,6 +19,7 @@ export type Database = {
           author_id: string
           body: string
           created_at: string
+          edited: boolean
           id: string
           issue_id: string
           workspace_id: string
@@ -28,6 +29,7 @@ export type Database = {
           author_id: string
           body: string
           created_at?: string
+          edited?: boolean
           id?: string
           issue_id: string
           workspace_id: string
@@ -36,6 +38,7 @@ export type Database = {
           author_id?: string
           body?: string
           created_at?: string
+          edited?: boolean
           id?: string
           issue_id?: string
           workspace_id?: string

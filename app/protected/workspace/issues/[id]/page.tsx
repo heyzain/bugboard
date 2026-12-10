@@ -1,9 +1,9 @@
 import { CommentForm } from "@/components/comment-form";
+import { CommentItem } from "@/components/comment-item";
 import { IssuePriorityBadge, IssueStatusBadge } from "@/components/issue-badges";
 import { IssueForm } from "@/components/issue-form";
 import { IssueLive } from "@/components/issue-live";
 import { IssueStatusForm } from "@/components/issue-status-form";
-import { deleteComment } from "@/lib/comments/actions";
 import { getIssueComments } from "@/lib/comments/data";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -173,31 +173,16 @@ async function IssueDetail({ params, searchParams }: IssuePageProps) {
           ) : (
             <ul className="flex flex-col gap-3">
               {comments.map((comment) => (
-                <li key={comment.id} className="rounded-md border p-3">
-                  <div className="flex flex-wrap items-baseline gap-x-2">
-                    <span className="text-sm font-medium">
-                      {names.get(comment.authorId) ?? "A member"}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {formatDate(comment.createdAt)}
-                    </span>
-                    {comment.authorId === userId && (
-                      <form action={deleteComment} className="ml-auto">
-                        <input type="hidden" name="id" value={comment.id} />
-                        <input type="hidden" name="issue_id" value={issue.id} />
-                        <button
-                          type="submit"
-                          className="text-xs font-medium text-muted-foreground hover:text-destructive"
-                        >
-                          Delete
-                        </button>
-                      </form>
-                    )}
-                  </div>
-                  <p className="mt-1 text-sm whitespace-pre-wrap">
-                    {comment.body}
-                  </p>
-                </li>
+                <CommentItem
+                  key={comment.id}
+                  id={comment.id}
+                  issueId={issue.id}
+                  authorName={names.get(comment.authorId) ?? "A member"}
+                  body={comment.body}
+                  createdAt={comment.createdAt}
+                  edited={comment.edited}
+                  canEdit={comment.authorId === userId}
+                />
               ))}
             </ul>
           )}

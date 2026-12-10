@@ -4,6 +4,7 @@ export type IssueComment = {
   id: string;
   authorId: string;
   body: string;
+  edited: boolean;
   createdAt: string;
 };
 
@@ -15,7 +16,7 @@ export async function getIssueComments(
 ): Promise<IssueComment[]> {
   const { data } = await supabase
     .from("comments")
-    .select("id, author_id, body, created_at")
+    .select("id, author_id, body, edited, created_at")
     .eq("issue_id", issueId)
     .order("created_at", { ascending: true });
 
@@ -23,6 +24,7 @@ export async function getIssueComments(
     id: row.id,
     authorId: row.author_id,
     body: row.body,
+    edited: row.edited,
     createdAt: row.created_at,
   }));
 }

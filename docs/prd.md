@@ -29,6 +29,7 @@ A user can:
 - Set a title, description, priority, and status.
 - Assign a bug to a workspace member.
 - Comment on a bug and attach a screenshot.
+- Edit or delete their own comment. An edited comment shows an “edited” tag.
 - See new comments and status changes appear live.
 - Only access data belonging to their workspace.
 
@@ -77,9 +78,10 @@ For the first pass, an invitation can be a generated link stored in the database
 
 1. A member opens a bug and writes a comment.
 2. The comment appears in the discussion.
-3. Other members viewing the same bug see it without refreshing.
-4. The reporter can add more information or a screenshot.
-5. When fixed, a member changes the status to **Closed**.
+3. The author can edit the text of their comment or delete it. An edited comment shows an “edited” tag.
+4. Other members viewing the same bug see it without refreshing.
+5. The reporter can add more information or a screenshot.
+6. When fixed, a member changes the status to **Closed**.
 
 ### F. A user tries to access another workspace’s bug
 
@@ -104,7 +106,7 @@ This is a key learning flow: verify the restriction at the database policy level
 - **memberships:** user, workspace, and role
 - **invitations:** workspace, email, invite token, expiry, and accepted state
 - **issues:** workspace, title, description, status, priority, reporter, assignee, and screenshot path
-- **comments:** issue, author, message, and timestamp
+- **comments:** issue, author, message, timestamp, and an edited flag
 - **issue_events:** issue, actor, event type, old value, new value, and timestamp
 
 Issue screenshots live in a **private Supabase Storage bucket**. Store the file path on the issue or in a related attachment table.
