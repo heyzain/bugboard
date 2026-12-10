@@ -130,6 +130,7 @@ export type Database = {
           id: string
           priority: string
           reporter_id: string
+          screenshot_path: string | null
           status: string
           title: string
           updated_at: string
@@ -143,6 +144,7 @@ export type Database = {
           id?: string
           priority?: string
           reporter_id: string
+          screenshot_path?: string | null
           status?: string
           title: string
           updated_at?: string
@@ -155,6 +157,7 @@ export type Database = {
           id?: string
           priority?: string
           reporter_id?: string
+          screenshot_path?: string | null
           status?: string
           title?: string
           updated_at?: string
@@ -294,6 +297,10 @@ export type Database = {
           workspace_id: string
           workspace_name: string
         }[]
+      }
+      is_issue_screenshot_path: {
+        Args: { object_name: string }
+        Returns: boolean
       }
       is_workspace_admin: { Args: { workspace_id: string }; Returns: boolean }
       is_workspace_member: { Args: { workspace_id: string }; Returns: boolean }

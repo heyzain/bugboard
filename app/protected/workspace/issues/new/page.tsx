@@ -31,8 +31,8 @@ async function NewIssue() {
         </Link>
         <h1 className="text-2xl font-bold">New bug</h1>
         <p className="text-sm text-muted-foreground">
-          Describe the problem, choose a priority and pick an owner if you know
-          who should fix it.
+          Describe the problem, choose a priority and add a screenshot if it
+          helps. Pick an owner if you know who should fix it.
         </p>
       </div>
 
@@ -40,8 +40,8 @@ async function NewIssue() {
         <CardHeader>
           <CardTitle className="text-base">Bug report</CardTitle>
           <CardDescription>
-            The bug starts with the status Open. You can change it later from
-            the bug page.
+            The bug starts with the status Open. You can add a screenshot now or
+            from the bug page later.
           </CardDescription>
         </CardHeader>
         <CardContent>

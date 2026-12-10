@@ -103,7 +103,7 @@ This is a key learning flow: verify the restriction at the database policy level
 - **workspaces:** workspace name and creator
 - **memberships:** user, workspace, and role
 - **invitations:** workspace, email, invite token, expiry, and accepted state
-- **issues:** workspace, title, description, status, priority, reporter, and assignee
+- **issues:** workspace, title, description, status, priority, reporter, assignee, and screenshot path
 - **comments:** issue, author, message, and timestamp
 - **issue_events:** issue, actor, event type, old value, new value, and timestamp
 

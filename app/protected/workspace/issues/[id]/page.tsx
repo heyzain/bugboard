@@ -11,6 +11,7 @@ import {
   issueStatusLabel,
   type IssueEvent,
 } from "@/lib/issues/data";
+import { getIssueScreenshotUrl } from "@/lib/issues/screenshot";
 import { formatDate } from "@/lib/utils";
 import { getWorkspaceContext, getWorkspaceMembers } from "@/lib/workspace/data";
 import { ArrowLeft } from "lucide-react";
@@ -87,9 +88,12 @@ async function IssueDetail({ params, searchParams }: IssuePageProps) {
     );
   }
 
-  const [members, events] = await Promise.all([
+  const [members, events, screenshotUrl] = await Promise.all([
     getWorkspaceMembers(supabase, membership.workspace_id),
     getIssueEvents(supabase, issue.id),
+    issue.screenshotPath
+      ? getIssueScreenshotUrl(supabase, issue.screenshotPath)
+      : Promise.resolve(null),
   ]);
 
   const names = new Map(members.map((member) => [member.userId, member.displayName]));
@@ -150,9 +154,42 @@ async function IssueDetail({ params, searchParams }: IssuePageProps) {
 
       <Card>
         <CardHeader>
+          <CardTitle className="text-base">Screenshot</CardTitle>
+          <CardDescription>
+            The file stays private. Only members of this workspace can open it.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {screenshotUrl ? (
+            <a
+              href={screenshotUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="block w-fit overflow-hidden rounded-md border"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={screenshotUrl}
+                alt={`Screenshot for ${issue.title}`}
+                className="max-h-80 w-auto"
+              />
+            </a>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {issue.screenshotPath
+                ? "The screenshot is not available right now. Reload the page."
+                : "No screenshot attached. Add one below."}
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle className="text-base">Edit the bug</CardTitle>
           <CardDescription>
-            Change the text, the priority, or the member who owns this bug.
+            Change the text, the screenshot, the priority, or the member who owns
+            this bug.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -165,6 +202,7 @@ async function IssueDetail({ params, searchParams }: IssuePageProps) {
               description: issue.description,
               priority: issue.priority,
               assigneeId: issue.assigneeId,
+              screenshotPath: issue.screenshotPath,
             }}
             submitLabel="Save changes"
           />

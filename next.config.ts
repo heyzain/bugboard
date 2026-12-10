@@ -8,6 +8,13 @@ const nextConfig: NextConfig = {
   // Allow the dev server to serve HMR and other dev resources when the page is
   // opened on localhost while the server listens on 127.0.0.1 (and the reverse).
   allowedDevOrigins: ["127.0.0.1", "localhost"],
+  // A screenshot travels through a Server Action after the browser converts it
+  // to WebP. The default limit of 1 MB is too small for a large screen.
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "3mb",
+    },
+  },
 };
 
 export default nextConfig;

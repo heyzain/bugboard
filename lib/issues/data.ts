@@ -23,6 +23,7 @@ export type Issue = {
   priority: string;
   reporterId: string;
   assigneeId: string | null;
+  screenshotPath: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -49,7 +50,7 @@ export function isIssueStatus(value: string | undefined): value is IssueStatus {
 }
 
 const issueColumns =
-  "id, title, description, status, priority, reporter_id, assignee_id, created_at, updated_at";
+  "id, title, description, status, priority, reporter_id, assignee_id, screenshot_path, created_at, updated_at";
 
 function toIssue(row: {
   id: string;
@@ -59,6 +60,7 @@ function toIssue(row: {
   priority: string;
   reporter_id: string;
   assignee_id: string | null;
+  screenshot_path: string | null;
   created_at: string;
   updated_at: string;
 }): Issue {
@@ -70,6 +72,7 @@ function toIssue(row: {
     priority: row.priority,
     reporterId: row.reporter_id,
     assigneeId: row.assignee_id,
+    screenshotPath: row.screenshot_path,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

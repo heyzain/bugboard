@@ -1,6 +1,11 @@
 "use server";
 
 import { issuePriorities, issueStatuses } from "@/lib/issues/data";
+import {
+  removeIssueScreenshot,
+  screenshotProblem,
+  uploadIssueScreenshot,
+} from "@/lib/issues/screenshot";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -13,6 +18,11 @@ export type IssueActionState = {
 function formValue(formData: FormData, key: string) {
   const value = formData.get(key);
   return typeof value === "string" ? value.trim() : "";
+}
+
+function readScreenshot(formData: FormData) {
+  const file = formData.get("screenshot");
+  return file instanceof File && file.size > 0 ? file : null;
 }
 
 function isPriority(value: string) {
@@ -88,9 +98,24 @@ export async function createIssue(
     return { ok: false, message: "Choose a priority from the list." };
   }
 
-  const { data, error: insertError } = await supabase
+  const screenshot = readScreenshot(formData);
+
+  if (screenshot) {
+    const problem = screenshotProblem(screenshot);
+
+    if (problem) {
+      return { ok: false, message: problem };
+    }
+  }
+
+  // The id comes from here so the file path can name the issue before the
+  // screenshot is uploaded.
+  const issueId = crypto.randomUUID();
+
+  const { error: insertError } = await supabase
     .from("issues")
     .insert({
+      id: issueId,
       workspace_id: membership.workspace_id,
       title,
       description,
@@ -105,8 +130,41 @@ export async function createIssue(
     return { ok: false, message: "Could not save the bug. Try again." };
   }
 
+  let screenshotFailed = false;
+
+  if (screenshot) {
+    const path = await uploadIssueScreenshot(
+      supabase,
+      membership.workspace_id,
+      issueId,
+      screenshot,
+    );
+
+    if (path) {
+      const { error: pathError } = await supabase
+        .from("issues")
+        .update({ screenshot_path: path })
+        .eq("id", issueId);
+
+      if (pathError) {
+        // The row never points at the new file, so remove it now.
+        await removeIssueScreenshot(supabase, path);
+        screenshotFailed = true;
+      }
+    } else {
+      screenshotFailed = true;
+    }
+  }
+
   revalidatePath("/protected/workspace");
-  redirect(`/protected/workspace/issues/${data.id}`);
+
+  if (screenshotFailed) {
+    redirect(
+      `/protected/workspace/issues/${issueId}?error=${encodeURIComponent("The bug was saved, but the screenshot did not upload. Add it again on this page.")}`,
+    );
+  }
+
+  redirect(`/protected/workspace/issues/${issueId}`);
 }
 
 export async function updateIssue(
@@ -130,19 +188,83 @@ export async function updateIssue(
     return { ok: false, message: "Choose a priority from the list." };
   }
 
+  const screenshot = readScreenshot(formData);
+  const removeScreenshot = formValue(formData, "remove_screenshot") === "on";
+
+  if (screenshot) {
+    const problem = screenshotProblem(screenshot);
+
+    if (problem) {
+      return { ok: false, message: problem };
+    }
+  }
+
   const supabase = await createClient();
+  const { data: current } = await supabase
+    .from("issues")
+    .select("workspace_id, screenshot_path")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (!current) {
+    return {
+      ok: false,
+      message: "Could not save the changes. Check that you still have access.",
+    };
+  }
+
+  // Upload first, then point the row at the new file, then delete the old one.
+  // If any step fails, no file is left without a row.
+  let uploadedPath: string | null = null;
+
+  if (screenshot) {
+    uploadedPath = await uploadIssueScreenshot(
+      supabase,
+      current.workspace_id,
+      id,
+      screenshot,
+    );
+
+    if (!uploadedPath) {
+      return {
+        ok: false,
+        message: "The screenshot did not upload. Try again with a smaller image.",
+      };
+    }
+  }
+
+  const patch = {
+    title,
+    description,
+    priority,
+    assignee_id: assigneeId,
+    ...(uploadedPath !== null
+      ? { screenshot_path: uploadedPath }
+      : removeScreenshot
+        ? { screenshot_path: null }
+        : {}),
+  };
+
   const { data, error: updateError } = await supabase
     .from("issues")
-    .update({ title, description, priority, assignee_id: assigneeId })
+    .update(patch)
     .eq("id", id)
     .select("id")
     .maybeSingle();
 
   if (updateError || !data) {
+    if (uploadedPath) {
+      await removeIssueScreenshot(supabase, uploadedPath);
+    }
+
     return {
       ok: false,
       message: "Could not save the changes. Check that you still have access.",
     };
+  }
+
+  if (current.screenshot_path && (uploadedPath || removeScreenshot)) {
+    await removeIssueScreenshot(supabase, current.screenshot_path);
   }
 
   revalidatePath("/protected/workspace");
